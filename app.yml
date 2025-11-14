@@ -1,0 +1,21 @@
+metadata:
+  favicon: ''
+  title: Venue Listings Component
+  description: ''
+  breakpoints: []
+  rendererCachingEnabled: true
+  skipDepsComparisonInCompilerCache: false
+  vibeAppPhase: impl
+  vibeAppAutoApplyMigrations: true
+  vibeAppConnectedDatasources:
+    - Supabase-NOTO
+  chatId: '101314'
+appSettings:
+  properties:
+    defaultData: '{}'
+  actions: {}
+  gridVersion: 2
+  density: compact
+  hideRenderCachingSettings: false
+internalType: vibe_project
+id: xUHixvPnS7

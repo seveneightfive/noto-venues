@@ -1,0 +1,1049 @@
+id: moduleContainer
+parentSlotId: '2'
+definitionId: customReactApp
+styles:
+  xl:
+    gridItem:
+      x: 0
+      y: 0
+      w: 24
+      h: 40
+properties:
+  name: moduleContainer
+  heightMode: auto
+  margin: false
+  fileSystem:
+    app/app.tsx: |
+      import { useState } from 'react';
+      import { useLoadAction } from '@uibakery/data';
+      import loadVenuesAction from '@/actions/loadVenues';
+      import loadVenueTypesAction from '@/actions/loadVenueTypes';
+      import { VenueCard } from '@/components/VenueCard';
+      import { VenueFilters } from '@/components/VenueFilters';
+      import type { Venue, VenueTypeWithCount } from '@/types/venue';
+      import './styles.css';
+
+      function App() {
+        const [selectedVenueType, setSelectedVenueType] = useState<string | null>(null);
+
+        const [venues, loadingVenues, venuesError] = useLoadAction(loadVenuesAction, [], { venueType: selectedVenueType });
+
+        const [venueTypesData, loadingTypes] = useLoadAction(loadVenueTypesAction, []);
+
+        const venueTypes = venueTypesData as VenueTypeWithCount[];
+        const venuesList = venues as Venue[];
+
+        const totalCount = venueTypes.reduce((sum, item) => sum + item.count, 0);
+
+        const loading = loadingVenues || loadingTypes;
+
+        return (
+          <div className="min-h-screen bg-gray-50 p-4 sm:p-6 lg:p-8">
+            <div className="max-w-7xl mx-auto">
+              <div className="mb-8">
+                <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">Venue Listings</h1>
+                <p className="text-gray-600 mb-6">Discover and explore venues in your area</p>
+                <VenueFilters
+                  venueTypes={venueTypes}
+                  selectedType={selectedVenueType}
+                  onTypeChange={setSelectedVenueType}
+                  totalCount={totalCount}
+                />
+              </div>
+
+              {loading && (
+                <div className="flex items-center justify-center py-12">
+                  <div className="text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900 mx-auto mb-4"></div>
+                    <p className="text-gray-600">Loading venues...</p>
+                  </div>
+                </div>
+              )}
+
+              {venuesError && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-800">
+                  <p className="font-medium">Error loading venues</p>
+                  <p className="text-sm">{venuesError.message}</p>
+                </div>
+              )}
+
+              {!loading && !venuesError && venuesList.length === 0 && (
+                <div className="text-center py-12">
+                  <p className="text-gray-600 text-lg">No venues found</p>
+                  {selectedVenueType && (
+                    <p className="text-gray-500 text-sm mt-2">Try clearing the filter to see all venues</p>
+                  )}
+                </div>
+              )}
+
+              {!loading && !venuesError && venuesList.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                  {venuesList.map((venue) => (
+                    <VenueCard key={venue.id} venue={venue} />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      export default App;
+    components/ui/button.tsx: |+
+      import * as React from "react"
+      import { Slot } from "@radix-ui/react-slot"
+      import { cva, type VariantProps } from "class-variance-authority"
+
+      import { cn } from "@/lib/utils"
+
+      const buttonVariants = cva(
+        "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+        {
+          variants: {
+            variant: {
+              default:
+                "bg-primary text-primary-foreground shadow hover:bg-primary/90",
+              destructive:
+                "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
+              outline:
+                "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
+              secondary:
+                "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
+              ghost: "hover:bg-accent hover:text-accent-foreground",
+              link: "text-primary underline-offset-4 hover:underline",
+            },
+            size: {
+              default: "h-9 px-4 py-2",
+              sm: "h-8 rounded-md px-3 text-xs",
+              lg: "h-10 rounded-md px-8",
+              icon: "h-9 w-9",
+            },
+          },
+          defaultVariants: {
+            variant: "default",
+            size: "default",
+          },
+        }
+      )
+
+      export interface ButtonProps
+        extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+          VariantProps<typeof buttonVariants> {
+        asChild?: boolean
+      }
+
+      const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+        ({ className, variant, size, asChild = false, ...props }, ref) => {
+          const Comp = asChild ? Slot : "button"
+          return (
+            <Comp
+              className={cn(buttonVariants({ variant, size, className }))}
+              ref={ref}
+              {...props}
+            />
+          )
+        }
+      )
+      Button.displayName = "Button"
+
+      export { Button, buttonVariants }
+
+    components/ui/card.tsx: >+
+      import * as React from "react"
+
+
+      import { cn } from "@/lib/utils"
+
+
+      const Card = React.forwardRef<
+        HTMLDivElement,
+        React.HTMLAttributes<HTMLDivElement>
+      >(({ className, ...props }, ref) => (
+        <div
+          ref={ref}
+          className={cn(
+            "rounded-lg border bg-card text-card-foreground shadow-sm",
+            className,
+          )}
+          {...props}
+        />
+      ))
+
+      Card.displayName = "Card"
+
+
+      const CardHeader = React.forwardRef<
+        HTMLDivElement,
+        React.HTMLAttributes<HTMLDivElement>
+      >(({ className, ...props }, ref) => (
+        <div
+          ref={ref}
+          className={cn("flex flex-col space-y-1.5 p-6", className)}
+          {...props}
+        />
+      ))
+
+      CardHeader.displayName = "CardHeader"
+
+
+      const CardTitle = React.forwardRef<
+        HTMLParagraphElement,
+        React.HTMLAttributes<HTMLHeadingElement>
+      >(({ className, ...props }, ref) => (
+        <h3
+          ref={ref}
+          className={cn(
+            "text-2xl font-semibold leading-none tracking-tight",
+            className,
+          )}
+          {...props}
+        />
+      ))
+
+      CardTitle.displayName = "CardTitle"
+
+
+      const CardDescription = React.forwardRef<
+        HTMLParagraphElement,
+        React.HTMLAttributes<HTMLParagraphElement>
+      >(({ className, ...props }, ref) => (
+        <p
+          ref={ref}
+          className={cn("text-sm text-muted-foreground", className)}
+          {...props}
+        />
+      ))
+
+      CardDescription.displayName = "CardDescription"
+
+
+      const CardContent = React.forwardRef<
+        HTMLDivElement,
+        React.HTMLAttributes<HTMLDivElement>
+      >(({ className, ...props }, ref) => (
+        <div ref={ref} className={cn("p-6 pt-0", className)} {...props} />
+      ))
+
+      CardContent.displayName = "CardContent"
+
+
+      const CardFooter = React.forwardRef<
+        HTMLDivElement,
+        React.HTMLAttributes<HTMLDivElement>
+      >(({ className, ...props }, ref) => (
+        <div
+          ref={ref}
+          className={cn("flex items-center p-6 pt-0", className)}
+          {...props}
+        />
+      ))
+
+      CardFooter.displayName = "CardFooter"
+
+
+      export { Card, CardHeader, CardFooter, CardTitle, CardDescription,
+      CardContent }
+
+    lib/utils.ts: |
+      import { clsx, type ClassValue } from 'clsx';
+      import { twMerge } from 'tailwind-merge';
+
+      export function cn(...inputs: ClassValue[]) {
+        return twMerge(clsx(inputs));
+      }
+    package.json: |
+      {
+        "name": "uib-module",
+        "packageManager": "bun",
+        "private": true,
+        "version": "0.0.0",
+        "type": "module",
+        "scripts": {
+          "lint": "eslint ."
+        },
+        "dependencies": {
+          "@radix-ui/react-icons": "1.3.0",
+          "@radix-ui/react-select": "^2.2.6",
+          "@radix-ui/react-slot": "^1.2.4",
+          "@uibakery/data": "0.0.9",
+          "canvas-confetti": "1.9.3",
+          "class-variance-authority": "0.7.0",
+          "clsx": "2.1.1",
+          "lucide-react": "0.446.0",
+          "react": "18.3.1",
+          "react-day-picker": "^9.7.0",
+          "react-dom": "18.3.1",
+          "react-icons": "~5.5.0",
+          "tailwind-merge": "2.5.2"
+        },
+        "devDependencies": {
+          "@eslint/js": "9.11.1",
+          "@types/node": "22.7.3",
+          "@types/react": "18.3.9",
+          "@types/react-dom": "18.3.0",
+          "autoprefixer": "10.4.20",
+          "eslint": "9.11.1",
+          "eslint-plugin-react-hooks": "5.1.0-rc.0",
+          "eslint-plugin-react-refresh": "0.4.12",
+          "globals": "15.9.0",
+          "postcss": "8.4.47",
+          "tailwindcss": "3.4.13",
+          "typescript": "5.5.3",
+          "typescript-eslint": "8.7.0"
+        }
+      }
+    initial.md: >
+      # Requirements
+
+      ## Summary
+
+      An embeddable, responsive venue listing component that displays venue
+      cards from Supabase data. Users can filter venues by type to quickly find
+      relevant locations. The component is optimized for performance, works
+      seamlessly on desktop and mobile devices, and features an attractive
+      card-based layout. This tool helps visitors discover and explore venues
+      efficiently.
+
+
+      ## Use cases
+
+      - Browse and filter venue listings
+        1) User opens the venue listing page
+        2) User sees a grid of venue cards displaying key information (name, type, location, image)
+        3) User applies filters by venue type to narrow down results
+        4) User views filtered results in real-time
+        5) User clicks on a venue card to see more details
+        6) User can reset filters to see all venues again
+
+      ## Plan
+
+      ### Browse and filter venue listings
+
+      1. [x] Create responsive card grid layout using Tailwind CSS that adapts
+      to mobile and desktop screens
+
+      2. [x] Fetch venue data from Supabase-NOTO venues table
+
+      3. [x] Build venue card component displaying name, venue_type, city,
+      neighborhood, image_url, and capacity
+
+      4. [x] Implement venue type filter dropdown/buttons with dynamic options
+      from database
+
+      5. [x] Add real-time filtering logic to update cards based on selected
+      venue type
+
+      6. [x] Implement clear/reset filter functionality
+
+      7. [x] Add loading states and empty states for better UX
+
+      8. [x] Optimize performance with proper data caching and lazy loading for
+      images
+
+      9. [x] Ensure responsive grid layout (1 column mobile, 2-3 columns tablet,
+      3-4 columns desktop)
+
+      10. [x] Add hover effects and smooth transitions for polished appearance
+    components/ui/badge.tsx: |+
+      import * as React from "react"
+      import { cva, type VariantProps } from "class-variance-authority"
+
+      import { cn } from "@/lib/utils"
+
+      const badgeVariants = cva(
+        "inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+        {
+          variants: {
+            variant: {
+              default:
+                "border-transparent bg-primary text-primary-foreground shadow hover:bg-primary/80",
+              secondary:
+                "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
+              destructive:
+                "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
+              outline: "text-foreground",
+            },
+          },
+          defaultVariants: {
+            variant: "default",
+          },
+        }
+      )
+
+      export interface BadgeProps
+        extends React.HTMLAttributes<HTMLDivElement>,
+          VariantProps<typeof badgeVariants> {}
+
+      function Badge({ className, variant, ...props }: BadgeProps) {
+        return (
+          <div className={cn(badgeVariants({ variant }), className)} {...props} />
+        )
+      }
+
+      export { Badge, badgeVariants }
+
+    components/ui/select.tsx: >+
+      import * as React from "react"
+
+      import * as SelectPrimitive from "@radix-ui/react-select"
+
+      import { cn } from "@/lib/utils"
+
+      import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from
+      "@radix-ui/react-icons"
+
+
+      const Select = SelectPrimitive.Root
+
+
+      const SelectGroup = SelectPrimitive.Group
+
+
+      const SelectValue = SelectPrimitive.Value
+
+
+      const SelectTrigger = React.forwardRef<
+        React.ElementRef<typeof SelectPrimitive.Trigger>,
+        React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
+      >(({ className, children, ...props }, ref) => (
+        <SelectPrimitive.Trigger
+          ref={ref}
+          className={cn(
+            "flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background data-[placeholder]:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+            className
+          )}
+          {...props}
+        >
+          {children}
+          <SelectPrimitive.Icon asChild>
+            <ChevronDownIcon className="h-4 w-4 opacity-50" />
+          </SelectPrimitive.Icon>
+        </SelectPrimitive.Trigger>
+      ))
+
+      SelectTrigger.displayName = SelectPrimitive.Trigger.displayName
+
+
+      const SelectScrollUpButton = React.forwardRef<
+        React.ElementRef<typeof SelectPrimitive.ScrollUpButton>,
+        React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollUpButton>
+      >(({ className, ...props }, ref) => (
+        <SelectPrimitive.ScrollUpButton
+          ref={ref}
+          className={cn(
+            "flex cursor-default items-center justify-center py-1",
+            className
+          )}
+          {...props}
+        >
+          <ChevronUpIcon className="h-4 w-4" />
+        </SelectPrimitive.ScrollUpButton>
+      ))
+
+      SelectScrollUpButton.displayName =
+      SelectPrimitive.ScrollUpButton.displayName
+
+
+      const SelectScrollDownButton = React.forwardRef<
+        React.ElementRef<typeof SelectPrimitive.ScrollDownButton>,
+        React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollDownButton>
+      >(({ className, ...props }, ref) => (
+        <SelectPrimitive.ScrollDownButton
+          ref={ref}
+          className={cn(
+            "flex cursor-default items-center justify-center py-1",
+            className
+          )}
+          {...props}
+        >
+          <ChevronDownIcon className="h-4 w-4" />
+        </SelectPrimitive.ScrollDownButton>
+      ))
+
+      SelectScrollDownButton.displayName =
+        SelectPrimitive.ScrollDownButton.displayName
+
+      const SelectContent = React.forwardRef<
+        React.ElementRef<typeof SelectPrimitive.Content>,
+        React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
+      >(({ className, children, position = "popper", ...props }, ref) => (
+        <SelectPrimitive.Portal>
+          <SelectPrimitive.Content
+            ref={ref}
+            className={cn(
+              "relative z-50 max-h-[--radix-select-content-available-height] min-w-[8rem] overflow-y-auto overflow-x-hidden rounded-md border bg-popover text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-[--radix-select-content-transform-origin]",
+              position === "popper" &&
+                "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
+              className
+            )}
+            position={position}
+            {...props}
+          >
+            <SelectScrollUpButton />
+            <SelectPrimitive.Viewport
+              className={cn(
+                "p-1",
+                position === "popper" &&
+                  "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]"
+              )}
+            >
+              {children}
+            </SelectPrimitive.Viewport>
+            <SelectScrollDownButton />
+          </SelectPrimitive.Content>
+        </SelectPrimitive.Portal>
+      ))
+
+      SelectContent.displayName = SelectPrimitive.Content.displayName
+
+
+      const SelectLabel = React.forwardRef<
+        React.ElementRef<typeof SelectPrimitive.Label>,
+        React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>
+      >(({ className, ...props }, ref) => (
+        <SelectPrimitive.Label
+          ref={ref}
+          className={cn("px-2 py-1.5 text-sm font-semibold", className)}
+          {...props}
+        />
+      ))
+
+      SelectLabel.displayName = SelectPrimitive.Label.displayName
+
+
+      const SelectItem = React.forwardRef<
+        React.ElementRef<typeof SelectPrimitive.Item>,
+        React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
+      >(({ className, children, ...props }, ref) => (
+        <SelectPrimitive.Item
+          ref={ref}
+          className={cn(
+            "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+            className
+          )}
+          {...props}
+        >
+          <span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
+            <SelectPrimitive.ItemIndicator>
+              <CheckIcon className="h-4 w-4" />
+            </SelectPrimitive.ItemIndicator>
+          </span>
+          <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+        </SelectPrimitive.Item>
+      ))
+
+      SelectItem.displayName = SelectPrimitive.Item.displayName
+
+
+      const SelectSeparator = React.forwardRef<
+        React.ElementRef<typeof SelectPrimitive.Separator>,
+        React.ComponentPropsWithoutRef<typeof SelectPrimitive.Separator>
+      >(({ className, ...props }, ref) => (
+        <SelectPrimitive.Separator
+          ref={ref}
+          className={cn("-mx-1 my-1 h-px bg-muted", className)}
+          {...props}
+        />
+      ))
+
+      SelectSeparator.displayName = SelectPrimitive.Separator.displayName
+
+
+      export {
+        Select,
+        SelectGroup,
+        SelectValue,
+        SelectTrigger,
+        SelectContent,
+        SelectLabel,
+        SelectItem,
+        SelectSeparator,
+        SelectScrollUpButton,
+        SelectScrollDownButton,
+      }
+
+    actions/loadVenues.ts: |
+      import { action } from '@uibakery/data';
+
+      function loadVenues() {
+        return action('loadVenues', 'SQL', {
+          databaseName: 'Supabase-NOTO',
+          query: `
+            SELECT 
+              id, name, description, address, city, state, venue_type, 
+              image_url, capacity, neighborhood, website, phone, logo, slug, friends_of_noto, facebook
+            FROM public.venues
+            WHERE
+              neighborhood = 'NOTO'
+              AND (
+                COALESCE({{params.venueType}}, '') = ''
+                OR venue_type = {{params.venueType}}
+              )
+            ORDER BY name ASC;
+          `,
+        });
+      }
+
+      export default loadVenues;
+    actions/loadVenueTypes.ts: |
+      import { action } from '@uibakery/data';
+
+      function loadVenueTypes() {
+        return action('loadVenueTypes', 'SQL', {
+          databaseName: 'Supabase-NOTO',
+          query: `
+            SELECT venue_type, COUNT(*) as count
+            FROM public.venues
+            WHERE venue_type IS NOT NULL
+              AND neighborhood = 'NOTO'
+            GROUP BY venue_type
+            ORDER BY venue_type ASC;
+          `,
+        });
+      }
+
+      export default loadVenueTypes;
+    types/venue.ts: |
+      export type Venue = {
+        id: string;
+        name: string;
+        description: string | null;
+        address: string | null;
+        city: string | null;
+        state: string | null;
+        venue_type: string | null;
+        image_url: string | null;
+        capacity: number | null;
+        neighborhood: string | null;
+        website: string | null;
+        phone: string | null;
+        logo: string | null;
+        slug: string | null;
+        friends_of_noto: boolean | null;
+        facebook: string | null;
+      };
+
+      export type VenueTypeWithCount = {
+        venue_type: string;
+        count: number;
+      };
+    components/VenueCard.tsx: >
+      import { Card, CardContent, CardHeader, CardTitle } from
+      '@/components/ui/card';
+
+      import { Button } from '@/components/ui/button';
+
+      import { MapPin, Users, Phone, Globe, Facebook } from 'lucide-react';
+
+      import type { Venue } from '@/types/venue';
+
+
+      type VenueCardProps = {
+        venue: Venue;
+      };
+
+
+      export function VenueCard({ venue }: VenueCardProps) {
+        const isFriendOfNoto = venue.friends_of_noto === true;
+        const cardBgClass = isFriendOfNoto ? 'bg-[#a4185e]' : '';
+        const textColorClass = isFriendOfNoto ? 'text-white' : 'text-gray-600';
+        const titleColorClass = isFriendOfNoto ? 'text-white' : '';
+        const descColorClass = isFriendOfNoto ? 'text-white/90' : 'text-gray-600';
+        const venueTypeColorClass = isFriendOfNoto ? 'text-white/70' : 'text-gray-500';
+
+        const hasImageUrl = !!venue.image_url;
+        const hasLogo = !!venue.logo;
+        const hasBothImages = hasImageUrl && hasLogo;
+
+        return (
+          <Card className={`overflow-hidden hover:shadow-lg transition-shadow duration-300 h-full flex flex-col ${cardBgClass}`}>
+            {hasBothImages ? (
+              <a 
+                href={`https://785mag.com/venues/${venue.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative w-full h-64 hover:opacity-95 transition-opacity"
+              >
+                <img
+                  src={venue.image_url}
+                  alt={venue.name}
+                  className="w-full h-full object-cover"
+                  loading="lazy"
+                />
+                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2">
+                  <div className="w-20 h-20 rounded-full bg-white border-4 border-white shadow-lg overflow-hidden flex items-center justify-center">
+                    <img
+                      src={venue.logo}
+                      alt={`${venue.name} logo`}
+                      className="w-full h-full object-contain p-1"
+                      loading="lazy"
+                    />
+                  </div>
+                </div>
+              </a>
+            ) : hasLogo ? (
+              <div className="relative w-full pb-8">
+                <a 
+                  href={`https://785mag.com/venues/${venue.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block w-full h-48 bg-white flex items-center justify-center p-4 hover:opacity-90 transition-opacity"
+                >
+                  <img
+                    src={venue.logo}
+                    alt={venue.name}
+                    className="max-w-full max-h-full object-contain"
+                    loading="lazy"
+                  />
+                </a>
+              </div>
+            ) : null}
+            
+            <CardHeader className={`pb-3 ${hasBothImages ? 'pt-12' : ''}`}>
+              <CardTitle className={`text-lg leading-tight font-['Poppins'] text-center ${titleColorClass}`}>
+                {venue.name}
+              </CardTitle>
+              {venue.venue_type && (
+                <p className={`text-sm font-light text-center mt-1 font-['Droid_Sans'] ${venueTypeColorClass}`}>
+                  {venue.venue_type}
+                </p>
+              )}
+            </CardHeader>
+            
+            <CardContent className="pt-0 flex-1 flex flex-col justify-between font-['Droid_Sans']">
+              <div>
+                {venue.description && (
+                  <p className={`text-sm mb-4 line-clamp-2 text-center ${descColorClass}`}>{venue.description}</p>
+                )}
+                <div className="space-y-2 text-sm mb-4">
+                  {venue.address && (
+                    <div className={`flex items-center gap-2 ${textColorClass}`}>
+                      <MapPin className="h-4 w-4 shrink-0" />
+                      <span>{venue.address}</span>
+                    </div>
+                  )}
+                  {venue.capacity && (
+                    <div className={`flex items-center gap-2 ${textColorClass}`}>
+                      <Users className="h-4 w-4 shrink-0" />
+                      <span>Capacity: {venue.capacity}</span>
+                    </div>
+                  )}
+                  {venue.phone && (
+                    <div className={`flex items-center gap-2 ${textColorClass}`}>
+                      <Phone className="h-4 w-4 shrink-0" />
+                      <span>{venue.phone}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="flex gap-2 mt-auto">
+                {venue.website && (
+                  <Button
+                    asChild
+                    className="flex-1 bg-black hover:bg-black/90 text-white"
+                  >
+                    <a
+                      href={venue.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Globe className="h-4 w-4 mr-2" />
+                      Website
+                    </a>
+                  </Button>
+                )}
+                {venue.facebook && (
+                  <Button
+                    asChild
+                    className="flex-1 bg-[#14B6C1] hover:bg-[#14B6C1]/90 text-white"
+                  >
+                    <a
+                      href={venue.facebook}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Facebook className="h-4 w-4 mr-2" />
+                      Facebook
+                    </a>
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        );
+      }
+    components/VenueFilters.tsx: >
+      import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue }
+      from '@/components/ui/select';
+
+      import { Button } from '@/components/ui/button';
+
+      import { X } from 'lucide-react';
+
+      import type { VenueTypeWithCount } from '@/types/venue';
+
+
+      type VenueFiltersProps = {
+        venueTypes: VenueTypeWithCount[];
+        selectedType: string | null;
+        onTypeChange: (type: string | null) => void;
+        totalCount: number;
+      };
+
+
+      export function VenueFilters({ venueTypes, selectedType, onTypeChange,
+      totalCount }: VenueFiltersProps) {
+        return (
+          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <label htmlFor="venue-type" className="text-sm font-medium whitespace-nowrap">
+                Filter by type:
+              </label>
+              <Select value={selectedType || 'all'} onValueChange={(val) => onTypeChange(val === 'all' ? null : val)}>
+                <SelectTrigger id="venue-type" className="w-full sm:w-[260px]">
+                  <SelectValue placeholder="All venues" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All venues ({totalCount})</SelectItem>
+                  {venueTypes.map((item) => (
+                    <SelectItem key={item.venue_type} value={item.venue_type}>
+                      {item.venue_type} ({item.count})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {selectedType && (
+              <Button variant="outline" size="sm" onClick={() => onTypeChange(null)} className="gap-1">
+                <X className="h-4 w-4" />
+                Clear filter
+              </Button>
+            )}
+          </div>
+        );
+      }
+    app/styles.css: >
+      @import
+      url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Droid+Sans:wght@400;700&display=swap');
+
+
+      @tailwind base;
+
+      @tailwind components;
+
+      @tailwind utilities;
+  data: '{{ module.data }}'
+  __UIBAKERY__RESPONSIVE__SHOW__CONDITION__CODE__:
+    - xl
+    - xs
+  fileSystemCompiled: >
+    <script src="assets/tailwind.js"></script>
+
+    <link rel="stylesheet" href="assets/tailwind.css" />
+
+    <style>@import"https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Droid+Sans:wght@400;700&display=swap";@tailwind
+    base;@tailwind components;@tailwind utilities;
+
+    </style>
+
+
+    <div class="root"></div>
+
+
+    <script>
+     window['UIB_MODULES_TO_LOAD_UIB_PROD_BUILD_COMPONENT_ID_MOCK.id']=["react", "react-dom", "react-dom/client", "react/jsx-dev-runtime", "react-hook-form", "lucide-react", "@radix-ui/react-slot", "@radix-ui/react-select", "class-variance-authority", "clsx", "@radix-ui/react-icons", "tailwind-merge"];
+    </script>
+
+    <script id="UIB_script_UIB_PROD_BUILD_COMPONENT_ID_MOCK.id.js">(()=>{var
+    me=Object.create;var N=Object.defineProperty;var
+    de=Object.getOwnPropertyDescriptor;var pe=Object.getOwnPropertyNames;var
+    ue=Object.getPrototypeOf,fe=Object.prototype.hasOwnProperty;var m=(e=>typeof
+    require<"u"?require:typeof Proxy<"u"?new Proxy(e,{get:(t,r)=>(typeof
+    require<"u"?require:t)[r]}):e)(function(e){if(typeof require<"u")return
+    require.apply(this,arguments);throw Error('Dynamic require of "'+e+'" is not
+    supported')});var p=(e,t)=>()=>(e&&(t=e(e=0)),t);var ge=(e,t)=>{for(var r in
+    t)N(e,r,{get:t[r],enumerable:!0})},k=(e,t,r,s)=>{if(t&&typeof
+    t=="object"||typeof t=="function")for(let i of
+    pe(t))!fe.call(e,i)&&i!==r&&N(e,i,{get:()=>t[i],enumerable:!(s=de(t,i))||s.enumerable});return
+    e};var
+    C=(e,t,r)=>(r=e!=null?me(ue(e)):{},k(t||!e||!e.__esModule?N(r,"default",{value:e,enumerable:!0}):r,e)),ve=e=>k(N({},"__esModule",{value:!0}),e);var
+    n,u,l=p(()=>{n=window.UB_CUSTOM_REACT_APP_BUS["UIB_PROD_BUILD_COMPONENT_ID_MOCK.id"].bus,u=n.customConsole});var
+    Be,E,_e,Ee,De,Me,P,R=p(()=>{l();Be=n.useData,E=n.useLoadAction,_e=n.useMutateAction,Ee=n.triggerEvent,De=n.ActionSettings,Me=n.ActionConfig,P=n.action});function
+    ye(){return P("loadVenues","SQL",{})}var O,j=p(()=>{l();R();O=ye});function
+    he(){return P("loadVenueTypes","SQL",{})}var
+    F,W=p(()=>{l();R();F=he});function
+    c(...e){return(0,z.twMerge)((0,$.clsx)(e))}var
+    $,z,T=p(()=>{l();$=m("clsx"),z=m("tailwind-merge")});var
+    d,D,M,V,xe,I,be,q=p(()=>{l();d=C(m("react"));T();D=d.forwardRef(({className:e,...t},r)=>d.createElement("div",{ref:r,className:c("rounded-lg
+    border bg-card text-card-foreground
+    shadow-sm",e),...t}));D.displayName="Card";M=d.forwardRef(({className:e,...t},r)=>d.createElement("div",{ref:r,className:c("flex
+    flex-col space-y-1.5
+    p-6",e),...t}));M.displayName="CardHeader";V=d.forwardRef(({className:e,...t},r)=>d.createElement("h3",{ref:r,className:c("text-2xl
+    font-semibold leading-none
+    tracking-tight",e),...t}));V.displayName="CardTitle";xe=d.forwardRef(({className:e,...t},r)=>d.createElement("p",{ref:r,className:c("text-sm
+    text-muted-foreground",e),...t}));xe.displayName="CardDescription";I=d.forwardRef(({className:e,...t},r)=>d.createElement("div",{ref:r,className:c("p-6
+    pt-0",e),...t}));I.displayName="CardContent";be=d.forwardRef(({className:e,...t},r)=>d.createElement("div",{ref:r,className:c("flex
+    items-center p-6 pt-0",e),...t}));be.displayName="CardFooter"});var
+    L,G,Z,we,x,A=p(()=>{l();L=C(m("react")),G=m("@radix-ui/react-slot"),Z=m("class-variance-authority");T();we=(0,Z.cva)("inline-flex
+    items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm
+    font-medium transition-colors focus-visible:outline-none
+    focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none
+    disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4
+    [&_svg]:shrink-0",{variants:{variant:{default:"bg-primary
+    text-primary-foreground shadow
+    hover:bg-primary/90",destructive:"bg-destructive text-destructive-foreground
+    shadow-sm hover:bg-destructive/90",outline:"border border-input
+    bg-background shadow-sm hover:bg-accent
+    hover:text-accent-foreground",secondary:"bg-secondary
+    text-secondary-foreground shadow-sm
+    hover:bg-secondary/80",ghost:"hover:bg-accent
+    hover:text-accent-foreground",link:"text-primary underline-offset-4
+    hover:underline"},size:{default:"h-9 px-4 py-2",sm:"h-8 rounded-md px-3
+    text-xs",lg:"h-10 rounded-md px-8",icon:"h-9
+    w-9"}},defaultVariants:{variant:"default",size:"default"}}),x=L.forwardRef(({className:e,variant:t,size:r,asChild:s=!1,...i},y)=>L.createElement(s?G.Slot:"button",{className:c(we({variant:t,size:r,className:e})),ref:y,...i}));x.displayName="Button"});function
+    K({venue:e}){let
+    t=e.friends_of_noto===!0,r=t?"bg-[#a4185e]":"",s=t?"text-white":"text-gray-600",i=t?"text-white":"",y=t?"text-white/90":"text-gray-600",g=t?"text-white/70":"text-gray-500",b=!!e.image_url,h=!!e.logo,w=b&&h;return
+    React.createElement(D,{className:`overflow-hidden hover:shadow-lg
+    transition-shadow duration-300 h-full flex flex-col
+    ${r}`},w?React.createElement("a",{href:`https://785mag.com/venues/${e.slug}`,target:"_blank",rel:"noopener
+    noreferrer",className:"relative w-full h-64 hover:opacity-95
+    transition-opacity"},React.createElement("img",{src:e.image_url,alt:e.name,className:"w-full
+    h-full
+    object-cover",loading:"lazy"}),React.createElement("div",{className:"absolute
+    bottom-0 left-1/2 transform -translate-x-1/2
+    translate-y-1/2"},React.createElement("div",{className:"w-20 h-20
+    rounded-full bg-white border-4 border-white shadow-lg overflow-hidden flex
+    items-center
+    justify-center"},React.createElement("img",{src:e.logo,alt:`${e.name}
+    logo`,className:"w-full h-full object-contain
+    p-1",loading:"lazy"})))):h?React.createElement("div",{className:"relative
+    w-full
+    pb-8"},React.createElement("a",{href:`https://785mag.com/venues/${e.slug}`,target:"_blank",rel:"noopener
+    noreferrer",className:"block w-full h-48 bg-white flex items-center
+    justify-center p-4 hover:opacity-90
+    transition-opacity"},React.createElement("img",{src:e.logo,alt:e.name,className:"max-w-full
+    max-h-full
+    object-contain",loading:"lazy"}))):null,React.createElement(M,{className:`pb-3
+    ${w?"pt-12":""}`},React.createElement(V,{className:`text-lg leading-tight
+    font-['Poppins'] text-center
+    ${i}`},e.name),e.venue_type&&React.createElement("p",{className:`text-sm
+    font-light text-center mt-1 font-['Droid_Sans']
+    ${g}`},e.venue_type)),React.createElement(I,{className:"pt-0 flex-1 flex
+    flex-col justify-between
+    font-['Droid_Sans']"},React.createElement("div",null,e.description&&React.createElement("p",{className:`text-sm
+    mb-4 line-clamp-2 text-center
+    ${y}`},e.description),React.createElement("div",{className:"space-y-2
+    text-sm mb-4"},e.address&&React.createElement("div",{className:`flex
+    items-center gap-2 ${s}`},React.createElement(f.MapPin,{className:"h-4 w-4
+    shrink-0"}),React.createElement("span",null,e.address)),e.capacity&&React.createElement("div",{className:`flex
+    items-center gap-2 ${s}`},React.createElement(f.Users,{className:"h-4 w-4
+    shrink-0"}),React.createElement("span",null,"Capacity:
+    ",e.capacity)),e.phone&&React.createElement("div",{className:`flex
+    items-center gap-2 ${s}`},React.createElement(f.Phone,{className:"h-4 w-4
+    shrink-0"}),React.createElement("span",null,e.phone)))),React.createElement("div",{className:"flex
+    gap-2
+    mt-auto"},e.website&&React.createElement(x,{asChild:!0,className:"flex-1
+    bg-black hover:bg-black/90
+    text-white"},React.createElement("a",{href:e.website,target:"_blank",rel:"noopener
+    noreferrer"},React.createElement(f.Globe,{className:"h-4 w-4
+    mr-2"}),"Website")),e.facebook&&React.createElement(x,{asChild:!0,className:"flex-1
+    bg-[#14B6C1] hover:bg-[#14B6C1]/90
+    text-white"},React.createElement("a",{href:e.facebook,target:"_blank",rel:"noopener
+    noreferrer"},React.createElement(f.Facebook,{className:"h-4 w-4
+    mr-2"}),"Facebook")))))}var f,Q=p(()=>{l();q();A();f=m("lucide-react")});var
+    a,o,v,X,J,H,Y,ee,U,Se,B,Ne,te=p(()=>{l();a=C(m("react")),o=C(m("@radix-ui/react-select"));T();v=m("@radix-ui/react-icons"),X=o.Root,J=o.Value,H=a.forwardRef(({className:e,children:t,...r},s)=>a.createElement(o.Trigger,{ref:s,className:c("flex
+    h-9 w-full items-center justify-between whitespace-nowrap rounded-md border
+    border-input bg-transparent px-3 py-2 text-sm shadow-sm
+    ring-offset-background data-[placeholder]:text-muted-foreground
+    focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed
+    disabled:opacity-50
+    [&>span]:line-clamp-1",e),...r},t,a.createElement(o.Icon,{asChild:!0},a.createElement(v.ChevronDownIcon,{className:"h-4
+    w-4
+    opacity-50"}))));H.displayName=o.Trigger.displayName;Y=a.forwardRef(({className:e,...t},r)=>a.createElement(o.ScrollUpButton,{ref:r,className:c("flex
+    cursor-default items-center justify-center
+    py-1",e),...t},a.createElement(v.ChevronUpIcon,{className:"h-4
+    w-4"})));Y.displayName=o.ScrollUpButton.displayName;ee=a.forwardRef(({className:e,...t},r)=>a.createElement(o.ScrollDownButton,{ref:r,className:c("flex
+    cursor-default items-center justify-center
+    py-1",e),...t},a.createElement(v.ChevronDownIcon,{className:"h-4
+    w-4"})));ee.displayName=o.ScrollDownButton.displayName;U=a.forwardRef(({className:e,children:t,position:r="popper",...s},i)=>a.createElement(o.Portal,null,a.createElement(o.Content,{ref:i,className:c("relative
+    z-50 max-h-[--radix-select-content-available-height] min-w-[8rem]
+    overflow-y-auto overflow-x-hidden rounded-md border bg-popover
+    text-popover-foreground shadow-md data-[state=open]:animate-in
+    data-[state=closed]:animate-out data-[state=closed]:fade-out-0
+    data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95
+    data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2
+    data-[side=left]:slide-in-from-right-2
+    data-[side=right]:slide-in-from-left-2
+    data-[side=top]:slide-in-from-bottom-2
+    origin-[--radix-select-content-transform-origin]",r==="popper"&&"data-[side=bottom]:translate-y-1
+    data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1
+    data-[side=top]:-translate-y-1",e),position:r,...s},a.createElement(Y,null),a.createElement(o.Viewport,{className:c("p-1",r==="popper"&&"h-[var(--radix-select-trigger-height)]
+    w-full
+    min-w-[var(--radix-select-trigger-width)]")},t),a.createElement(ee,null))));U.displayName=o.Content.displayName;Se=a.forwardRef(({className:e,...t},r)=>a.createElement(o.Label,{ref:r,className:c("px-2
+    py-1.5 text-sm
+    font-semibold",e),...t}));Se.displayName=o.Label.displayName;B=a.forwardRef(({className:e,children:t,...r},s)=>a.createElement(o.Item,{ref:s,className:c("relative
+    flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-2
+    pr-8 text-sm outline-none focus:bg-accent focus:text-accent-foreground
+    data-[disabled]:pointer-events-none
+    data-[disabled]:opacity-50",e),...r},a.createElement("span",{className:"absolute
+    right-2 flex h-3.5 w-3.5 items-center
+    justify-center"},a.createElement(o.ItemIndicator,null,a.createElement(v.CheckIcon,{className:"h-4
+    w-4"}))),a.createElement(o.ItemText,null,t)));B.displayName=o.Item.displayName;Ne=a.forwardRef(({className:e,...t},r)=>a.createElement(o.Separator,{ref:r,className:c("-mx-1
+    my-1 h-px
+    bg-muted",e),...t}));Ne.displayName=o.Separator.displayName});function
+    oe({venueTypes:e,selectedType:t,onTypeChange:r,totalCount:s}){return
+    React.createElement("div",{className:"flex flex-col sm:flex-row gap-3
+    items-start sm:items-center"},React.createElement("div",{className:"flex
+    items-center gap-2 w-full
+    sm:w-auto"},React.createElement("label",{htmlFor:"venue-type",className:"text-sm
+    font-medium whitespace-nowrap"},"Filter by
+    type:"),React.createElement(X,{value:t||"all",onValueChange:i=>r(i==="all"?null:i)},React.createElement(H,{id:"venue-type",className:"w-full
+    sm:w-[260px]"},React.createElement(J,{placeholder:"All
+    venues"})),React.createElement(U,null,React.createElement(B,{value:"all"},"All
+    venues
+    (",s,")"),e.map(i=>React.createElement(B,{key:i.venue_type,value:i.venue_type},i.venue_type,"
+    (",i.count,")"))))),t&&React.createElement(x,{variant:"outline",size:"sm",onClick:()=>r(null),className:"gap-1"},React.createElement(re.X,{className:"h-4
+    w-4"}),"Clear filter"))}var
+    re,ae=p(()=>{l();te();A();re=m("lucide-react")});var ie=p(()=>{});var
+    se={};ge(se,{default:()=>Pe});function
+    Ce(){let[e,t]=(0,ne.useState)(null),[r,s,i]=E(O,[],{venueType:e}),[y,g]=E(F,[]),b=y,h=r,w=b.reduce((S,ce)=>S+ce.count,0),_=s||g;return
+    React.createElement("div",{className:"min-h-screen bg-gray-50 p-4 sm:p-6
+    lg:p-8"},React.createElement("div",{className:"max-w-7xl
+    mx-auto"},React.createElement("div",{className:"mb-8"},React.createElement("h1",{className:"text-3xl
+    sm:text-4xl font-bold text-gray-900 mb-2"},"Venue
+    Listings"),React.createElement("p",{className:"text-gray-600
+    mb-6"},"Discover and explore venues in your
+    area"),React.createElement(oe,{venueTypes:b,selectedType:e,onTypeChange:t,totalCount:w})),_&&React.createElement("div",{className:"flex
+    items-center justify-center
+    py-12"},React.createElement("div",{className:"text-center"},React.createElement("div",{className:"animate-spin
+    rounded-full h-12 w-12 border-b-2 border-gray-900 mx-auto
+    mb-4"}),React.createElement("p",{className:"text-gray-600"},"Loading
+    venues..."))),i&&React.createElement("div",{className:"bg-red-50 border
+    border-red-200 rounded-lg p-4
+    text-red-800"},React.createElement("p",{className:"font-medium"},"Error
+    loading
+    venues"),React.createElement("p",{className:"text-sm"},i.message)),!_&&!i&&h.length===0&&React.createElement("div",{className:"text-center
+    py-12"},React.createElement("p",{className:"text-gray-600 text-lg"},"No
+    venues found"),e&&React.createElement("p",{className:"text-gray-500 text-sm
+    mt-2"},"Try clearing the filter to see all
+    venues")),!_&&!i&&h.length>0&&React.createElement("div",{className:"grid
+    grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4
+    gap-6"},h.map(S=>React.createElement(K,{key:S.id,venue:S})))))}var
+    ne,Pe,le=p(()=>{l();ne=m("react");R();j();W();Q();ae();ie();Pe=Ce});l();function
+    Re(){let e=m("react"),t=(le(),ve(se)).default;window.React=e;let
+    r=m("react-dom/client").createRoot,s=r(n.container.querySelector(".root"));class
+    i extends e.Component{state={hasError:!1};static
+    getDerivedStateFromError(g){return{hasError:!0}}componentDidCatch(g,b){n.handleError(g,g?.name==="ModuleLoadingError")}render(){return
+    this.state.hasError?e.createElement("div",{class:"module-error"},"Something
+    went
+    wrong."):this.props.children}}s.render(e.createElement(i,null,e.createElement(t,null)))}Zone.current.fork({name:"angular-bootstrap",onHandleError(e,t,r,s){return
+    n.handleError(s,s?.name==="ModuleLoadingError"),n.onModulesLoaded(),!1}}).runGuarded(()=>{loadModulesSequentially(window["UIB_MODULES_TO_LOAD_UIB_PROD_BUILD_COMPONENT_ID_MOCK.id"]).then(()=>{delete
+    window["UIB_MODULES_TO_LOAD_UIB_PROD_BUILD_COMPONENT_ID_MOCK.id"],n.onModulesLoaded(),Re()})});})();
+
+
+    //# sourceURL=UIB_script_UIB_PROD_BUILD_COMPONENT_ID_MOCK.id.js</script>
+actions: {}
+slots:
+  - id: moduleContainerSlot
+    name: content
+    children: []
